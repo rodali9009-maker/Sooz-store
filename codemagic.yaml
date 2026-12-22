@@ -1,16 +1,25 @@
+
 workflows:
   soz-android-apk:
     name: SOZ Android APK
     max_build_duration: 60
     instance_type: mac_mini_m2
+
     environment:
       flutter: stable
+
     scripts:
       - name: Generate Android platform files and Gradle wrapper
         script: flutter create --platforms=android --org com.soz --project-name soz_store .
+
       - name: Get Flutter packages
         script: flutter pub get
+
+      - name: Generate SOZ application icon
+        script: dart run flutter_launcher_icons
+
       - name: Build debug APK for device testing
         script: flutter build apk --debug
+
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
