@@ -98,10 +98,164 @@ class CartPage extends StatefulWidget {final Map<int,int> cart;final List<Produc
 class _CartPageState extends State<CartPage>{final name=TextEditingController(),phone=TextEditingController(),address=TextEditingController();@override void dispose(){name.dispose();phone.dispose();address.dispose();super.dispose();}
 @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('سلة المشتريات')),body:ListView(padding:const EdgeInsets.all(16),children:[if(widget.cart.isEmpty)const Center(child:Padding(padding:EdgeInsets.all(40),child:Text('السلة فارغة'))),...widget.cart.entries.map((e){final x=widget.products.firstWhere((p)=>p.id==e.key);return Card(child:ListTile(leading:const Icon(Icons.checkroom),title:Text(x.name),subtitle:Text('${x.price} × ${e.value}'),trailing:Text((x.price*e.value).toStringAsFixed(2))));}),const SizedBox(height:16),Text('المجموع: ${widget.total.toStringAsFixed(2)}',style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:18),const Text('بيانات التوصيل',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),TextField(controller:name,decoration:const InputDecoration(labelText:'الاسم الكامل',border:OutlineInputBorder())),const SizedBox(height:10),TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'رقم الهاتف',border:OutlineInputBorder())),const SizedBox(height:10),TextField(controller:address,maxLines:2,decoration:const InputDecoration(labelText:'العنوان بالتفصيل',border:OutlineInputBorder())),const SizedBox(height:14),const ListTile(leading:Icon(Icons.payments_outlined),title:Text('الدفع عند الاستلام'),subtitle:Text('تدفع قيمة الطلب عند وصوله إليك')),FilledButton(onPressed:widget.cart.isEmpty?null:(){if(name.text.trim().isEmpty||phone.text.trim().isEmpty||address.text.trim().isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('يرجى تعبئة جميع بيانات التوصيل')));return;}widget.onOrder(name.text.trim(),phone.text.trim(),address.text.trim());},child:const Text('تأكيد الطلب'))]));}
 
-class AdminPage extends StatefulWidget {final VoidCallback onChanged;const AdminPage({super.key,required this.onChanged});@override State<AdminPage> createState()=>_AdminPageState();}
-class _AdminPageState extends State<AdminPage>{final name=TextEditingController(),category=TextEditingController(),price=TextEditingController(),stock=TextEditingController(),description=TextEditingController();List<Map<String,Object?>> orders=[];@override void initState(){super.initState();loadOrders();}Future<void> loadOrders()async{final x=await StoreDb.instance.orders();if(mounted)setState(()=>orders=x);}
-@override void dispose(){name.dispose();category.dispose();price.dispose();stock.dispose();description.dispose();super.dispose();}
-@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('إدارة متجر SOZ الشامل')),body:ListView(padding:const EdgeInsets.all(16),children:[const Text('إضافة منتج جديد',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),field(name,'اسم المنتج'),field(category,'القسم (مثلاً إلكترونيات أو أدوات منزلية)'),field(price,'السعر',number:true),field(stock,'الكمية المتوفرة',number:true),field(description,'وصف المنتج'),const SizedBox(height:10),FilledButton(onPressed:add,child:const Text('حفظ المنتج')),const Divider(height:32),Row(children:[const Expanded(child:Text('الطلبات الواردة',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton(onPressed:loadOrders,icon:const Icon(Icons.refresh))]),if(orders.isEmpty)const Text('لا توجد طلبات بعد'),...orders.map((o)=>Card(child:ListTile(leading:const Icon(Icons.receipt_long),title:Text('${o['customer']} - ${o['total']}'),subtitle:Text('${o['phone']}\n${o['address']}\n${o['items']}'),isThreeLine:true,trailing:Text('${o['status']}'))))]));}
-Widget field(TextEditingController c,String label,{bool number=false})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,keyboardType:number?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
-Future<void> add()async{final p=double.tryParse(price.text),s=int.tryParse(stock.text);if(name.text.trim().isEmpty||category.text.trim().isEmpty||p==null||s==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('أدخل الاسم والقسم والسعر والكمية بشكل صحيح')));return;}await StoreDb.instance.addProduct(Product(name:name.text.trim(),category:category.text.trim(),price:p,stock:s,description:description.text.trim(),image:''));name.clear();category.clear();price.clear();stock.clear();description.clear();widget.onChanged();if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ المنتج')));}
+class AdminPage extends StatefulWidget {
+  final VoidCallback onChanged;
+
+  const AdminPage({super.key, required this.onChanged});
+
+  @override
+  State<AdminPage> createState() => _AdminPageState();
+}
+
+class _AdminPageState extends State<AdminPage> {
+  final name = TextEditingController();
+  final category = TextEditingController();
+  final price = TextEditingController();
+  final stock = TextEditingController();
+  final description = TextEditingController();
+
+  List<Map<String, Object?>> orders = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadOrders();
+  }
+
+  Future<void> loadOrders() async {
+    final x = await StoreDb.instance.orders();
+    if (mounted) {
+      setState(() => orders = x);
+    }
+  }
+
+  @override
+  void dispose() {
+    name.dispose();
+    category.dispose();
+    price.dispose();
+    stock.dispose();
+    description.dispose();
+    super.dispose();
+  }
+
+  Widget field(TextEditingController c, String label,
+      {bool number = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: TextField(
+        controller: c,
+        keyboardType: number
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : TextInputType.text,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> add() async {
+    final p = double.tryParse(price.text);
+    final s = int.tryParse(stock.text);
+
+    if (name.text.trim().isEmpty ||
+        category.text.trim().isEmpty ||
+        p == null ||
+        s == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('أدخل الاسم والقسم والسعر والكمية بشكل صحيح'),
+        ),
+      );
+      return;
+    }
+
+    await StoreDb.instance.addProduct(
+      Product(
+        name: name.text.trim(),
+        category: category.text.trim(),
+        price: p,
+        stock: s,
+        description: description.text.trim(),
+        image: '',
+      ),
+    );
+
+    name.clear();
+    category.clear();
+    price.clear();
+    stock.clear();
+    description.clear();
+
+    widget.onChanged();
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم حفظ المنتج')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('إدارة متجر SOZ الشامل'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text(
+            'إضافة منتج جديد',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          field(name, 'اسم المنتج'),
+          field(category, 'القسم'),
+          field(price, 'السعر', number: true),
+          field(stock, 'الكمية المتوفرة', number: true),
+          field(description, 'وصف المنتج'),
+          const SizedBox(height: 10),
+          FilledButton(
+            onPressed: add,
+            child: const Text('حفظ المنتج'),
+          ),
+          const Divider(height: 32),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'الطلبات الواردة',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: loadOrders,
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+          if (orders.isEmpty) const Text('لا توجد طلبات بعد'),
+          ...orders.map(
+            (o) => Card(
+              child: ListTile(
+                leading: const Icon(Icons.receipt_long),
+                title: Text('${o['customer']} - ${o['total']}'),
+                subtitle: Text(
+                  '${o['phone']}\n${o['address']}\n${o['items']}',
+                ),
+                isThreeLine: true,
+                trailing: Text('${o['status']}'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
